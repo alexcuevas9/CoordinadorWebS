@@ -17,16 +17,13 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 /* ================= ESTADO ================= */
-let servers = {};       // { [id]: { id, url, lastPulse, pulseCount, origin, ws } }
+let servers = {};
 let totalTimeouts = 0;
-let backups = [];       // ["ws://..."]  URLs WS de coordinadores backup
+let backups = [];
 let isPrimary = true;
 let lastActivity = Date.now();
 
-// Conexiones WS activas de coordinadores backup
-let backupConnections = {};  // { url: WebSocket }
-
-// Conexiones WS de workers { id: ws }
+let backupConnections = {};
 let workerConnections = {};
 
 /* ================= HELPERS ================= */
@@ -47,8 +44,13 @@ function getWorkersArray() {
   }));
 }
 
+function getCoordinatorList() {
+  return [PUBLIC_URL, ...backups];
+}
+
 function upsertWorker(worker, origin = "local") {
   if (!worker || !worker.id) return;
+
   const existing = servers[worker.id];
   const incomingLast = Number(worker.lastPulse || 0);
   const existingLast = Number(existing?.lastPulse || 0);
@@ -66,7 +68,6 @@ function upsertWorker(worker, origin = "local") {
 }
 
 /* ================= BROADCAST A DASHBOARDS ================= */
-// Clientes dashboard (browser) conectados
 let dashboardClients = new Set();
 
 function broadcastToDashboards(type, payload) {
@@ -87,19 +88,49 @@ function pushDashboardState() {
   });
 }
 
+/* ================= NOTIFICAR BACKUPS A WORKERS ================= */
+function notifyWorkersBackups() {
+  const payload = JSON.stringify({
+    type: "backups",
+    backups,
+    lista: getCoordinatorList(),
+    coordinator: PUBLIC_URL,
+    timeStamp: now(),
+  });
+
+  for (const ws of Object.values(workerConnections)) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(payload);
+    }
+  }
+}
+
 /* ================= REPLICACIÓN A BACKUPS ================= */
 function replicateToBackups() {
-  const payload = JSON.stringify({
+  const workers = getWorkersArray();
+
+  const payloadOwn = JSON.stringify({
     type: "replicate",
-    workers: getWorkersArray(),
+    workers,
     totalTimeouts,
+    backups,
+  });
+
+  const payloadCompat = JSON.stringify({
+    type: "sync_state",
+    data: {
+      workers,
+      totalTimeouts,
+      backups,
+      mode: isPrimary ? "PRIMARY" : "BACKUP",
+    },
   });
 
   for (const [url, ws] of Object.entries(backupConnections)) {
     if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(payload);
+      ws.send(payloadOwn);
+      ws.send(payloadCompat);
     } else {
-      // Intentar reconectar
       connectToBackup(url);
     }
   }
@@ -107,9 +138,10 @@ function replicateToBackups() {
 
 /* ================= CONECTAR A UN COORDINATOR BACKUP ================= */
 function connectToBackup(backupWsUrl) {
-  // Evitar reconexión si ya está abierta
   const existing = backupConnections[backupWsUrl];
-  if (existing && existing.readyState === WebSocket.OPEN) return;
+  if (existing && (existing.readyState === WebSocket.OPEN || existing.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
 
   console.log(`🔗 Conectando a backup coordinator: ${backupWsUrl}`);
 
@@ -126,29 +158,49 @@ function connectToBackup(backupWsUrl) {
   ws.on("open", () => {
     console.log(`✅ Conectado a backup: ${backupWsUrl}`);
 
-    // Notificar rol backup al otro coordinador
     ws.send(JSON.stringify({
       type: "coordinator_role",
       role: "backup",
       primaryUrl: PUBLIC_URL,
     }));
 
-    // Enviar estado actual inmediatamente
     ws.send(JSON.stringify({
       type: "replicate",
       workers: getWorkersArray(),
       totalTimeouts,
+      backups,
     }));
   });
 
   ws.on("message", (msg) => {
     let data;
-    try { data = JSON.parse(msg); } catch { return; }
+    try {
+      data = JSON.parse(msg);
+    } catch {
+      return;
+    }
 
-    // El backup puede enviarnos su estado (sync bidireccional)
     if (data.type === "replicate" && Array.isArray(data.workers)) {
       data.workers.forEach((w) => upsertWorker(w, "replicated"));
-      if (data.totalTimeouts !== undefined) totalTimeouts = Number(data.totalTimeouts);
+      if (data.totalTimeouts !== undefined && Number(data.totalTimeouts) > totalTimeouts) {
+        totalTimeouts = Number(data.totalTimeouts);
+      }
+      if (Array.isArray(data.backups)) {
+        backups = [...new Set(data.backups)];
+      }
+      pushDashboardState();
+    }
+
+    if (data.type === "sync_state" && data.data) {
+      const incoming = data.data;
+      const workersList = Array.isArray(incoming.workers) ? incoming.workers : [];
+      workersList.forEach((w) => upsertWorker(w, "replicated"));
+      if (incoming.totalTimeouts !== undefined && Number(incoming.totalTimeouts) > totalTimeouts) {
+        totalTimeouts = Number(incoming.totalTimeouts);
+      }
+      if (Array.isArray(incoming.backups)) {
+        backups = [...new Set(incoming.backups)];
+      }
       pushDashboardState();
     }
 
@@ -157,6 +209,7 @@ function connectToBackup(backupWsUrl) {
         type: "replicate",
         workers: getWorkersArray(),
         totalTimeouts,
+        backups,
       }));
     }
   });
@@ -164,7 +217,6 @@ function connectToBackup(backupWsUrl) {
   ws.on("close", () => {
     console.log(`⚠ Conexión a backup cerrada: ${backupWsUrl}`);
     backupConnections[backupWsUrl] = null;
-    // Reconexión automática en 5s
     setTimeout(() => connectToBackup(backupWsUrl), 5000);
   });
 
@@ -173,10 +225,10 @@ function connectToBackup(backupWsUrl) {
   });
 }
 
-/* ================= MANEJADORES DE MENSAJES ================= */
-
-function handleRegister(data, ws, isDashboard) {
+/* ================= MANEJADORES ================= */
+function handleRegister(data, ws) {
   const { id, url } = data;
+
   if (!id || !url) {
     return ws.send(JSON.stringify({ type: "error", message: "Se requiere id y url" }));
   }
@@ -191,17 +243,27 @@ function handleRegister(data, ws, isDashboard) {
     origin: "local",
     ws,
   };
+
   workerConnections[id] = ws;
 
   console.log(`✅ Worker registrado: ${id} → ${url}`);
 
-  ws.send(JSON.stringify({ type: "registered", id }));
+  ws.send(JSON.stringify({
+    type: "register-ok",
+    id,
+    backups,
+    lista: getCoordinatorList(),
+    coordinator: PUBLIC_URL,
+    timeStamp: now(),
+  }));
+
   replicateToBackups();
   pushDashboardState();
 }
 
 function handlePulse(data, ws) {
   const { id } = data;
+
   if (!id) {
     return ws.send(JSON.stringify({ type: "error", message: "Se requiere id" }));
   }
@@ -226,7 +288,15 @@ function handlePulse(data, ws) {
 
   workerConnections[id] = ws;
 
-  ws.send(JSON.stringify({ type: "pulse_received", id }));
+  ws.send(JSON.stringify({
+    type: "pulse-ok",
+    id,
+    backups,
+    lista: getCoordinatorList(),
+    coordinator: PUBLIC_URL,
+    timeStamp: now(),
+  }));
+
   replicateToBackups();
   pushDashboardState();
 }
@@ -250,6 +320,7 @@ function handleGetMetrics(ws) {
 
 function handleRegisterBackup(data, ws) {
   const { url } = data;
+
   if (!url) {
     return ws.send(JSON.stringify({ type: "error", message: "URL requerida" }));
   }
@@ -259,10 +330,11 @@ function handleRegisterBackup(data, ws) {
     console.log(`🛡 Backup registrado: ${url}`);
   }
 
-  // Conectar activamente al backup
   connectToBackup(url);
 
   ws.send(JSON.stringify({ type: "backup_registered", backups }));
+  notifyWorkersBackups();
+  replicateToBackups();
   pushDashboardState();
 }
 
@@ -271,14 +343,13 @@ function handleForceSync(ws) {
     return ws.send(JSON.stringify({ type: "error", message: "No hay backups registrados" }));
   }
 
-  // Pedir sync a todos los backups conectados
-  for (const [url, bws] of Object.entries(backupConnections)) {
+  for (const [, bws] of Object.entries(backupConnections)) {
     if (bws && bws.readyState === WebSocket.OPEN) {
       bws.send(JSON.stringify({ type: "sync_request" }));
     }
   }
 
-  // También enviar nuestro estado actual
+  notifyWorkersBackups();
   replicateToBackups();
 
   ws.send(JSON.stringify({ type: "sync_done", message: "Sincronización enviada a backups" }));
@@ -286,17 +357,35 @@ function handleForceSync(ws) {
 }
 
 function handleReplicate(data) {
-  isPrimary = false;
   const workers = Array.isArray(data.workers) ? data.workers : [];
+
+  const hasLocalWorkers = Object.values(servers).some((w) => w.origin === "local");
+  if (!hasLocalWorkers) isPrimary = false;
+
   workers.forEach((w) => upsertWorker(w, "replicated"));
-  if (data.totalTimeouts !== undefined) totalTimeouts = Number(data.totalTimeouts);
+
+  if (data.totalTimeouts !== undefined && Number(data.totalTimeouts) > totalTimeouts) {
+    totalTimeouts = Number(data.totalTimeouts);
+  }
+
+  if (Array.isArray(data.backups)) {
+    backups = [...new Set(data.backups)];
+  }
+
   pushDashboardState();
 }
 
 function handleCoordinatorRole(data) {
   const { role } = data;
-  if (role === "backup") isPrimary = false;
-  if (role === "primary") markPrimaryActivity();
+
+  if (role === "backup") {
+    const hasLocalWorkers = Object.values(servers).some((w) => w.origin === "local");
+    if (!hasLocalWorkers) isPrimary = false;
+  }
+
+  if (role === "primary") {
+    markPrimaryActivity();
+  }
 }
 
 /* ================= CONEXIÓN WS PRINCIPAL ================= */
@@ -319,7 +408,6 @@ wss.on("connection", (ws, req) => {
         isDashboard = true;
         dashboardClients.add(ws);
         console.log("📊 Dashboard conectado");
-        // Enviar estado inmediato al dashboard
         ws.send(JSON.stringify({
           type: "dashboard_update",
           servers: getWorkersArray(),
@@ -331,7 +419,7 @@ wss.on("connection", (ws, req) => {
 
       case "register":
         workerId = data.id;
-        handleRegister(data, ws, isDashboard);
+        handleRegister(data, ws);
         break;
 
       case "pulse":
@@ -348,6 +436,10 @@ wss.on("connection", (ws, req) => {
 
       case "register_backup":
         handleRegisterBackup(data, ws);
+        break;
+
+      case "backup-ok":
+      case "register-ok":
         break;
 
       case "force_sync":
@@ -376,7 +468,6 @@ wss.on("connection", (ws, req) => {
     if (workerId && workerConnections[workerId] === ws) {
       console.log(`⚠ Worker ${workerId} desconectado`);
       delete workerConnections[workerId];
-      // No eliminamos de servers, el timeout cleaner lo hará
     }
   });
 
