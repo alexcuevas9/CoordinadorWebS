@@ -30,7 +30,9 @@ function now() {
 }
 
 function generatePriority() {
-  return now() + Math.floor(Math.random() * 1000);
+  // Prioridad aleatoria: timestamp + número random entre 0 y 999
+  // Entre más alto, más posibilidades de ser líder 
+  return Math.floor(Math.random() * 12000);
 }
 
 function send(ws, obj) {
@@ -94,12 +96,15 @@ function getDashboardState() {
     coordinatorUrl: PUBLIC_URL,
     isLeader:       isLeader(),
     leader,
-    peers: Object.values(peers).map(p => ({
-      id:       p.id,
-      url:      p.url,
-      alive:    p.alive,
-      lastPong: p.lastPong,
-    })),
+    // FIX: filtra peers con URL localhost antes de mostrarlos en el dashboard
+    peers: Object.values(peers)
+      .filter(p => p.url && !p.url.includes("localhost"))
+      .map(p => ({
+        id:       p.id,
+        url:      p.url,
+        alive:    p.alive,
+        lastPong: p.lastPong,
+      })),
     workers: Object.values(workers).map(w => ({
       id:           w.id,
       url:          w.url,
@@ -140,7 +145,10 @@ function sendWelcome(ws) {
     type: "welcome",
     data: {
       id: COORDINATOR_ID,
-      knownPeers: Object.values(peers).map(p => ({ id: p.id, url: p.url })),
+      // FIX: filtra localhost de knownPeers para no propagarlo a otros
+      knownPeers: Object.values(peers)
+        .filter(p => p.url && !p.url.includes("localhost"))
+        .map(p => ({ id: p.id, url: p.url })),
       leader: {
         id:       leader.id,
         url:      leader.url,
@@ -151,7 +159,7 @@ function sendWelcome(ws) {
 }
 
 /* ===============================================================
-   FIX PRINCIPAL: connectToPeer guarda la URL en el WS (_peerUrl)
+   connectToPeer guarda la URL en el WS (_peerUrl)
    para que "case welcome" pueda recuperarla y no registrar localhost
    =============================================================== */
 function connectToPeer(peerUrl) {
@@ -175,7 +183,7 @@ function connectToPeer(peerUrl) {
     return;
   }
 
-  // ✅ FIX: guardar la URL en el objeto WS para recuperarla en "welcome"
+  // Guardar la URL en el objeto WS para recuperarla en "welcome"
   peerWs._peerUrl = peerUrl;
 
   peerWs.on("open", () => {
@@ -255,22 +263,42 @@ function handlePeerDead(peerId) {
    LEADER ELECTION — LEADER-ANNOUNCE
    =============================================================== */
 function announceMyself() {
-  const myPriority = generatePriority();
+  // ✅ FIX PRIORIDAD: generar candidatura aleatoria y solo proclamarse líder
+  // si nuestra prioridad candidata supera la del líder actual conocido.
+  // Así evitamos pisar a un líder ya electo con mayor prioridad.
+  const myCandidate = generatePriority();
 
+  if (myCandidate <= leader.priority && leader.id !== COORDINATOR_ID) {
+    // Ya hay un líder externo con mayor o igual prioridad — no me postulo,
+    // solo reenvío su anuncio para que la red lo conozca.
+    console.log(`👑 Líder actual (${leader.id}) tiene mayor prioridad (${leader.priority}) — no me postulo`);
+    broadcastToPeers({
+      type: "leader-announce",
+      data: {
+        leaderId:  leader.id,
+        leaderUrl: leader.url,
+        priority:  leader.priority,
+      },
+    });
+    pushDashboard();
+    return;
+  }
+
+  // Mi candidatura gana — me proclamo líder
   leader = {
     id:       COORDINATOR_ID,
     url:      PUBLIC_URL,
-    priority: myPriority,
+    priority: myCandidate,
   };
 
-  console.log(`👑 Me postulo como líder — prioridad: ${myPriority}`);
+  console.log(`👑 Me postulo como líder — prioridad: ${myCandidate}`);
 
   broadcastToPeers({
     type: "leader-announce",
     data: {
       leaderId:  COORDINATOR_ID,
       leaderUrl: PUBLIC_URL,
-      priority:  myPriority,
+      priority:  myCandidate,
     },
   });
 
@@ -474,10 +502,12 @@ function handleMessage(ws, rawMsg) {
         peers[id] = { id, url, ws, lastPong: now(), missedPings: 0, alive: true };
         console.log(`👋 Hello de nuevo peer: ${id} | url: ${url}`);
       } else {
-        // ✅ FIX: siempre actualizar la URL con la que viene en el hello
-        // (evita que quede guardado como localhost)
         peers[id].ws          = ws;
-        peers[id].url         = url;
+        // FIX: solo actualizar url si la nueva NO es localhost
+        // y la actual sí lo es (o está vacía) — nunca pisar una URL real con localhost
+        if (url && !url.includes("localhost") && (!peers[id].url || peers[id].url.includes("localhost"))) {
+          peers[id].url = url;
+        }
         peers[id].alive       = true;
         peers[id].lastPong    = now();
         peers[id].missedPings = 0;
@@ -498,8 +528,7 @@ function handleMessage(ws, rawMsg) {
       const { id, knownPeers = [], leader: incomingLeader } = data || {};
 
       if (id && id !== COORDINATOR_ID) {
-        // ✅ FIX PRINCIPAL: usar ws._peerUrl (guardada en connectToPeer)
-        // para saber la URL real del peer, evitando que quede como localhost o vacío
+        // Usar ws._peerUrl (guardada en connectToPeer) para saber la URL real
         const realUrl = ws._peerUrl
           || Object.values(peers).find(p => p.ws === ws)?.url
           || knownPeers.find(p => p.id === id)?.url
