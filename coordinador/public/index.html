@@ -2,289 +2,228 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>Coordinator Dashboard — WS</title>
+  <title>Coordinator — alex-55222530</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="styles.css" />
   <style>
-    /* ── Table ── */
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-family: var(--font-body);
-      font-size: 0.85rem;
-    }
-
-    thead tr {
-      background: var(--bg-raised);
-    }
-
-    th {
-      font-family: var(--font-display);
-      font-size: 0.65rem;
-      letter-spacing: 2.5px;
-      text-transform: uppercase;
-      color: var(--accent-hot);
-      padding: 14px 16px;
-      text-align: left;
-      border-bottom: 1px solid var(--border-active);
-    }
-
-    td {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border-subtle);
-      color: var(--text-secondary);
-      font-weight: 400;
-      vertical-align: middle;
-    }
-
-    tbody tr {
-      transition: background var(--transition-fast);
-    }
-
-    tbody tr:hover {
-      background: var(--bg-raised);
-    }
-
-    tbody tr.replicated-row td {
-      border-left: 2px solid rgba(77, 166, 255, 0.4);
-    }
-
-    .url-link {
-      color: var(--accent-warm);
-      text-decoration: none;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      letter-spacing: 0.5px;
-      transition: color var(--transition-fast);
-    }
-    .url-link:hover { color: var(--accent-pale); text-decoration: underline; }
-
-    .status-active  { color: #4ade80; font-weight: 600; }
-    .status-warning { color: var(--accent-warm); font-weight: 600; }
-    .status-dead    { color: #ef4444; font-weight: 600; }
-
-    /* ── Pulse dot ── */
-    .pulse-dot {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-      margin-right: 6px;
-      vertical-align: middle;
-      opacity: 0.5;
-      transition: opacity 0.15s, transform 0.15s;
-    }
-
-    .pulse-dot.pulse-animate {
-      opacity: 1;
-      transform: scale(1.8);
-    }
-
-    /* ── Cards ── */
-    .cards-container {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 16px;
-      margin-bottom: 36px;
-    }
-
-    .card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 20px 22px;
-      position: relative;
-      overflow: hidden;
-      transition: transform var(--transition-smooth), box-shadow var(--transition-smooth), border-color var(--transition-smooth);
-      box-shadow: var(--shadow-panel);
-    }
-
-    .card::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 2px;
-      background: linear-gradient(90deg, var(--accent-hot), var(--accent-warm), transparent);
-      opacity: 0.5;
-    }
-
-    .card:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--shadow-hover);
-      border-color: var(--border-active);
-    }
-
-    .card h3 {
-      font-size: 0.6rem;
-      letter-spacing: 2px;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-    }
-
-    .card span {
-      font-family: var(--font-display);
-      font-size: 1.8rem;
-      font-weight: 800;
-      color: var(--accent-warm);
-      letter-spacing: 2px;
-      line-height: 1;
-    }
-
-    /* Mode card especial */
-    .card.mode-card span {
-      font-size: 1.1rem;
-      letter-spacing: 3px;
-    }
-
-    /* ── Sections ── */
-    .section {
-      margin-bottom: 32px;
-    }
-
-    .section-inner {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 28px;
-      box-shadow: var(--shadow-panel);
-    }
-
-    /* ── Input row ── */
-    .input-row {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      flex-wrap: wrap;
-      margin-bottom: 20px;
-    }
-
-    .input-row input {
-      flex: 1;
-      min-width: 220px;
-      margin-bottom: 0;
-    }
-
-    /* ── Footer ── */
-    .footer {
-      margin-top: 48px;
-      text-align: center;
-      opacity: 0.45;
-      font-size: 0.75rem;
-      font-family: var(--font-mono);
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
+    .grid-main { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:28px; }
+    .metrics-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:16px; margin-bottom:32px; }
+    .metric-card { background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:20px; position:relative; overflow:hidden; transition:transform var(--transition-smooth),border-color var(--transition-smooth); box-shadow:var(--shadow-panel); }
+    .metric-card::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; background:linear-gradient(90deg,var(--accent-hot),var(--accent-warm),transparent); }
+    .metric-card:hover { transform:translateY(-3px); border-color:var(--border-active); }
+    .metric-card h3 { font-size:0.58rem; letter-spacing:2.5px; color:var(--text-muted); margin-bottom:10px; font-family:var(--font-display); }
+    .metric-val { font-family:var(--font-display); font-size:1.7rem; font-weight:800; color:var(--accent-warm); letter-spacing:2px; line-height:1; }
+    .metric-val.small { font-size:0.88rem; letter-spacing:1.5px; }
+    .leader-banner { background:var(--bg-surface); border:1px solid var(--border-active); border-radius:var(--radius-md); padding:18px 24px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:28px; box-shadow:0 0 24px rgba(199,107,60,0.1); }
+    .leader-info { display:flex; align-items:center; gap:14px; }
+    .crown { font-size:1.8rem; animation:crownGlow 2s ease-in-out infinite; }
+    @keyframes crownGlow { 0%,100%{filter:drop-shadow(0 0 4px rgba(232,155,107,0.5))} 50%{filter:drop-shadow(0 0 14px rgba(232,155,107,0.9))} }
+    .leader-details h4 { font-family:var(--font-display); font-size:0.6rem; letter-spacing:2px; color:var(--text-muted); margin-bottom:4px; }
+    .leader-details p { font-family:var(--font-mono); font-size:0.85rem; color:var(--accent-warm); }
+    .mode-badge { display:inline-flex; align-items:center; gap:8px; padding:8px 18px; border-radius:30px; font-family:var(--font-display); font-size:0.62rem; font-weight:700; letter-spacing:3px; text-transform:uppercase; }
+    .mode-badge.is-leader { background:rgba(74,222,128,0.1); border:1px solid rgba(74,222,128,0.4); color:#4ade80; }
+    .mode-badge.is-backup { background:rgba(77,166,255,0.1); border:1px solid rgba(77,166,255,0.4); color:#4da6ff; }
+    .section { margin-bottom:32px; }
+    .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:10px; }
+    .section-inner { background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:var(--radius-lg); padding:24px; box-shadow:var(--shadow-panel); }
+    table { width:100%; border-collapse:collapse; font-size:0.83rem; }
+    thead tr { background:var(--bg-raised); }
+    th { font-family:var(--font-display); font-size:0.6rem; letter-spacing:2.5px; text-transform:uppercase; color:var(--accent-hot); padding:13px 14px; text-align:left; border-bottom:1px solid var(--border-active); }
+    td { padding:11px 14px; border-bottom:1px solid var(--border-subtle); color:var(--text-secondary); vertical-align:middle; }
+    tbody tr:hover { background:var(--bg-raised); }
+    tbody tr:last-child td { border-bottom:none; }
+    .td-mono { font-family:var(--font-mono); font-size:0.78rem; color:var(--accent-warm); }
+    .empty-row td { text-align:center; color:var(--text-muted); font-family:var(--font-mono); font-size:0.75rem; padding:28px; letter-spacing:1px; }
+    .badge { display:inline-flex; align-items:center; padding:3px 10px; border-radius:20px; font-family:var(--font-mono); font-size:0.68rem; letter-spacing:1.5px; text-transform:uppercase; border:1px solid; }
+    .badge-green  { background:rgba(74,222,128,0.08);  border-color:rgba(74,222,128,0.35);  color:#4ade80; }
+    .badge-red    { background:rgba(239,68,68,0.08);   border-color:rgba(239,68,68,0.35);   color:#ef4444; }
+    .badge-blue   { background:rgba(77,166,255,0.08);  border-color:rgba(77,166,255,0.35);  color:#4da6ff; }
+    .badge-orange { background:rgba(199,107,60,0.1);   border-color:rgba(199,107,60,0.4);   color:var(--accent-warm); }
+    .badge-yellow { background:rgba(250,200,80,0.08);  border-color:rgba(250,200,80,0.35);  color:#fac850; }
+    .pdot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+    .pdot.alive   { background:#4ade80; box-shadow:0 0 6px #4ade80; }
+    .pdot.dead    { background:#ef4444; opacity:0.7; }
+    .pdot.warning { background:var(--accent-warm); }
+    .input-row { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
+    .input-row input,.input-row select { flex:1; min-width:180px; margin-bottom:0; }
+    .field-group { display:flex; flex-direction:column; gap:6px; flex:1; min-width:160px; }
+    .field-label { font-family:var(--font-mono); font-size:0.65rem; letter-spacing:1.5px; color:var(--text-muted); text-transform:uppercase; }
+    select { width:100%; padding:12px 16px; border-radius:var(--radius-sm); border:1px solid var(--border-subtle); background:var(--bg-raised); color:var(--text-primary); font-family:var(--font-body); font-size:0.9rem; outline:none; cursor:pointer; transition:border-color var(--transition-fast); appearance:none; }
+    select:focus { border-color:var(--accent-hot); }
+    textarea { width:100%; padding:12px 16px; border-radius:var(--radius-sm); border:1px solid var(--border-subtle); background:var(--bg-raised); color:var(--text-primary); font-family:var(--font-mono); font-size:0.8rem; resize:vertical; min-height:80px; outline:none; transition:border-color var(--transition-fast); }
+    textarea:focus { border-color:var(--accent-hot); }
+    .load-bar-wrap { display:flex; align-items:center; gap:8px; min-width:100px; }
+    .load-bar { flex:1; height:5px; background:var(--bg-raised); border-radius:3px; overflow:hidden; }
+    .load-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,var(--accent-hot),var(--accent-warm)); transition:width 0.4s ease; }
+    .load-val { font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted); min-width:34px; text-align:right; }
+    .caps-wrap { display:flex; flex-wrap:wrap; gap:4px; }
+    .cap-tag { padding:2px 8px; border-radius:4px; font-family:var(--font-mono); font-size:0.62rem; letter-spacing:1px; background:rgba(199,107,60,0.1); border:1px solid rgba(199,107,60,0.25); color:var(--accent-warm); }
+    .task-form { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px; }
+    .log-panel { background:var(--bg-void); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:14px 16px; max-height:220px; overflow-y:auto; font-family:var(--font-mono); font-size:0.74rem; }
+    .log-entry { padding:3px 0; border-bottom:1px solid rgba(232,155,107,0.04); color:var(--text-secondary); line-height:1.5; }
+    .log-entry .ts { color:var(--text-muted); margin-right:8px; }
+    .log-ok   .icon { color:#4ade80; margin-right:5px; }
+    .log-warn .icon { color:var(--accent-warm); margin-right:5px; }
+    .log-err  .icon { color:#ef4444; margin-right:5px; }
+    .log-info .icon { color:#4da6ff; margin-right:5px; }
+    #taskFeedback { margin-top:14px; font-family:var(--font-mono); font-size:0.78rem; display:none; padding:10px 14px; border-radius:var(--radius-sm); border:1px solid; }
+    #taskFeedback.ok  { border-color:rgba(74,222,128,0.4); color:#4ade80; background:rgba(74,222,128,0.05); }
+    #taskFeedback.err { border-color:rgba(239,68,68,0.4);  color:#ef4444; background:rgba(239,68,68,0.05); }
+    .footer { margin-top:48px; text-align:center; opacity:0.4; font-size:0.7rem; font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase; color:var(--text-muted); padding-bottom:32px; }
+    @media(max-width:860px){.grid-main{grid-template-columns:1fr}.task-form{grid-template-columns:1fr}}
+    @media(max-width:560px){.metrics-grid{grid-template-columns:repeat(2,1fr)}.leader-banner{flex-direction:column}}
   </style>
 </head>
 <body>
   <div class="scanlines"></div>
-
   <div class="wrapper">
 
-    <!-- Header -->
     <header>
-      <h1>⚡ Distributed Coordinator</h1>
-      <p class="subtitle">ALEX CUEVAS — WebSocket Mode</p>
-
-      <!-- Indicador de conexión WS -->
+      <h1>⚡ Coordinator Node</h1>
+      <p class="subtitle">coordinator-alex-55222530 · Distributed System</p>
       <div class="status-indicator" style="display:inline-flex;margin-top:20px;">
         <span class="dot idle" id="connectionDot"></span>
         <span id="connectionLabel" style="font-family:var(--font-mono);font-size:0.75rem;letter-spacing:2px;">CONECTANDO...</span>
       </div>
     </header>
 
-    <!-- Metrics Cards -->
-    <div class="cards-container">
-      <div class="card">
-        <h3>Total Servers</h3>
-        <span id="totalServers">0</span>
-      </div>
-      <div class="card">
-        <h3>Active Servers</h3>
-        <span id="activeServers">0</span>
-      </div>
-      <div class="card">
-        <h3>Total Timeouts</h3>
-        <span id="totalTimeouts">0</span>
-      </div>
-      <div class="card">
-        <h3>Total Backups</h3>
-        <span id="totalBackups">0</span>
-      </div>
-      <div class="card mode-card">
-        <h3>Coordinator Mode</h3>
-        <span id="mode">—</span>
-      </div>
-      <div class="card">
-        <h3>Last Update</h3>
-        <span id="timestamp" style="font-size:0.85rem;letter-spacing:1px;">—</span>
-      </div>
-    </div>
-
-    <!-- Backup Management -->
-    <div class="section">
-      <h2>🛡 Backup Management</h2>
-      <div class="section-inner">
-        <div class="input-row">
-          <input
-            type="text"
-            id="backupUrl"
-            placeholder="wss://backup-coordinator.ngrok-free.app"
-          />
-          <div class="button-group">
-            <button onclick="registerBackup()">Register Backup</button>
-            <button class="secondary" onclick="forceSync()">Force Sync</button>
-          </div>
+    <!-- LEADER BANNER -->
+    <div class="leader-banner">
+      <div class="leader-info">
+        <span class="crown" id="leaderCrown">👑</span>
+        <div class="leader-details">
+          <h4>LÍDER ACTUAL</h4>
+          <p id="leaderIdText">—</p>
+          <p id="leaderUrlText" style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">—</p>
         </div>
-
-        <ul id="backupList"></ul>
-
-        <div id="backupEmpty" style="
-          color: var(--text-muted);
-          font-family: var(--font-mono);
-          font-size: 0.75rem;
-          letter-spacing: 1px;
-          text-align: center;
-          padding: 14px 0;
-          display: none;
-        ">// No hay coordinadores backup registrados</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);">
+          PRIORIDAD: <span id="leaderPriority" style="color:var(--accent-warm);">—</span>
+        </div>
+        <span class="mode-badge is-backup" id="modeBadge">— MODE</span>
+        <button class="secondary" onclick="announceLeader()" style="padding:8px 14px;font-size:0.6rem;">📢 Postularme</button>
       </div>
     </div>
 
-    <!-- Workers Table -->
+    <!-- METRICS -->
+    <div class="metrics-grid">
+      <div class="metric-card"><h3>Peers Conocidos</h3><div class="metric-val" id="metricPeers">0</div></div>
+      <div class="metric-card"><h3>Workers Activos</h3><div class="metric-val" id="metricWorkers">0</div></div>
+      <div class="metric-card"><h3>Tareas Totales</h3><div class="metric-val" id="metricTasks">0</div></div>
+      <div class="metric-card"><h3>Timeouts</h3><div class="metric-val" id="metricTimeouts">0</div></div>
+      <div class="metric-card"><h3>Mi Prioridad</h3><div class="metric-val small" id="metricMyPriority">—</div></div>
+      <div class="metric-card"><h3>Última Actualización</h3><div class="metric-val small" id="metricTimestamp">—</div></div>
+    </div>
+
+    <!-- PEERS + CONNECT -->
+    <div class="grid-main">
+      <div class="section">
+        <div class="section-header">
+          <h2>🌐 Coordinadores Conocidos</h2>
+          <span id="peerCount" class="badge badge-blue">0 peers</span>
+        </div>
+        <div class="section-inner" style="padding:0;overflow:hidden;">
+          <table>
+            <thead><tr><th>ID</th><th>URL</th><th>Estado</th></tr></thead>
+            <tbody id="peersTable">
+              <tr class="empty-row"><td colspan="3">// Sin peers conectados</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><h2>🔗 Conectar Coordinador</h2></div>
+        <div class="section-inner">
+          <div class="field-group" style="margin-bottom:14px;">
+            <span class="field-label">URL del Coordinador (ngrok)</span>
+            <input type="text" id="peerUrl" placeholder="https://abc123.ngrok-free.app" />
+          </div>
+          <button onclick="connectPeer()" style="width:100%;margin-bottom:20px;">🔌 Conectar</button>
+          <hr />
+          <p style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);margin:16px 0;line-height:1.8;">
+            Al conectar se envía <code>hello</code> automáticamente.<br>
+            El peer responde con <code>welcome</code> + peers conocidos.<br>
+            La red converge sola (sync automático).
+          </p>
+          <button onclick="announceLeader()" class="secondary" style="width:100%;">👑 Postularme como Líder</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- WORKERS -->
     <div class="section">
-      <h2>🖥 Registered Workers</h2>
-      <div class="section-inner" style="padding: 0; overflow: hidden;">
+      <div class="section-header">
+        <h2>🖥 Workers Registrados</h2>
+        <span id="workerCount" class="badge badge-orange">0 workers</span>
+      </div>
+      <div class="section-inner" style="padding:0;overflow:hidden;">
         <table>
           <thead>
-            <tr>
-              <th>ID</th>
-              <th>URL</th>
-              <th>Last Pulse</th>
-              <th>Pulse Count</th>
-              <th>Status</th>
-            </tr>
+            <tr><th>ID</th><th>URL</th><th>Capacidades</th><th>Carga</th><th>Pulsos</th><th>Estado</th></tr>
           </thead>
-          <tbody id="serversTable">
-            <tr>
-              <td colspan="5" style="text-align:center; color:var(--text-muted); font-family:var(--font-mono); font-size:0.78rem; padding:28px; letter-spacing:1px;">
-                // Esperando workers...
-              </td>
-            </tr>
+          <tbody id="workersTable">
+            <tr class="empty-row"><td colspan="6">// Esperando workers...</td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
-    <!-- Footer -->
-    <div class="footer">
-      Distributed System Monitor &bull; WebSocket Coordination Panel &bull; Real-time
+    <!-- TASK ASSIGN + TASKS TABLE -->
+    <div class="grid-main">
+      <div class="section">
+        <div class="section-header"><h2>📋 Asignar Tarea</h2></div>
+        <div class="section-inner">
+          <div class="task-form">
+            <div class="field-group">
+              <span class="field-label">Tipo de Tarea</span>
+              <select id="taskType" onchange="updatePayloadExample()">
+                <option value="math_compute">math_compute</option>
+                <option value="http_fetch">http_fetch</option>
+                <option value="search_text">search_text</option>
+                <option value="stats_compute">stats_compute</option>
+                <option value="vector_distance">vector_distance</option>
+                <option value="http_latency">http_latency</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <span class="field-label">Payload (JSON)</span>
+              <textarea id="taskPayload" rows="4"></textarea>
+            </div>
+          </div>
+          <button onclick="sendTask()" style="width:100%;">📤 Enviar Tarea al Worker</button>
+          <div id="taskFeedback"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <h2>📊 Tareas Asignadas</h2>
+          <button class="secondary" onclick="clearTasks()" style="padding:6px 12px;font-size:0.58rem;">Limpiar</button>
+        </div>
+        <div class="section-inner" style="padding:0;overflow:hidden;">
+          <table>
+            <thead><tr><th>Task ID</th><th>Tipo</th><th>Worker</th><th>Estado</th></tr></thead>
+            <tbody id="tasksTable">
+              <tr class="empty-row"><td colspan="4">// Sin tareas</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
-  </div>
+    <!-- LOG -->
+    <div class="section">
+      <div class="section-header">
+        <h2>🖨 Log del Sistema</h2>
+        <button class="secondary" onclick="clearLog()" style="padding:6px 12px;font-size:0.58rem;">Limpiar</button>
+      </div>
+      <div class="log-panel" id="logPanel"></div>
+    </div>
 
+    <div class="footer">Distributed System · coordinator-alex-55222530 · WebSocket Protocol · SSD Parcial</div>
+  </div>
   <script src="dashboard.js"></script>
 </body>
 </html>
